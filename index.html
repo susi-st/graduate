@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>未來探險家：啟程試煉 V2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);
+            min-height: 100vh;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 2rem;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+        }
+        .option-btn {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .option-btn:active {
+            transform: scale(0.98);
+        }
+        .progress-bar {
+            height: 6px;
+            background: #edf2f7;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #3b82f6;
+            transition: width 0.5s ease;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <div id="game-container" class="max-w-xl w-full glass-card p-10 text-center">
+        <!-- Start Screen -->
+        <div id="start-screen">
+            <div class="text-6xl mb-6">🧭</div>
+            <h1 class="text-3xl font-bold text-slate-800 mb-4">未來探險家：啟程試煉</h1>
+            <p class="text-slate-600 mb-8">這是一份通往未來的指引。請隨心所欲地回答 6 個直覺問題，我們將揭示你的隱藏特質，並交給你一份對應的「金句編號」。</p>
+            <button onclick="startGame()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-10 rounded-2xl text-lg shadow-xl transition-all">
+                開始冒險
+            </button>
+        </div>
+
+        <!-- Question Screen -->
+        <div id="question-screen" class="hidden">
+            <div class="flex justify-between items-center mb-4">
+                <span class="text-xs font-bold text-indigo-500 uppercase tracking-widest" id="progress-text">Step 1 / 6</span>
+            </div>
+            <div class="progress-bar mb-8">
+                <div id="progress-fill" class="progress-fill" style="width: 16.6%"></div>
+            </div>
+            <h2 id="question-text" class="text-2xl font-bold text-slate-800 mb-8 text-left">問題內容</h2>
+            <div id="options" class="space-y-4">
+                <!-- Options injected by JS -->
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden animate-fade-in">
+            <div class="text-5xl mb-4">✨</div>
+            <h2 class="text-sm font-bold text-indigo-500 mb-2">試煉完成！你的特質編號為：</h2>
+            <h1 id="result-type" class="text-4xl font-bold text-slate-900 mb-6">探險家類型</h1>
+            
+            <div class="bg-indigo-50 p-8 rounded-3xl mb-8 relative overflow-hidden">
+                <p id="result-desc" class="text-slate-700 leading-relaxed relative z-10">描述內容...</p>
+                <div class="absolute -bottom-4 -right-4 text-indigo-100 text-8xl font-black z-0 opacity-50">#</div>
+            </div>
+
+            <div class="border-2 border-dashed border-indigo-200 p-6 rounded-2xl mb-8">
+                <p class="text-slate-500 text-sm mb-2">請將以下編號告訴老師領取祝福：</p>
+                <div id="quote-ids" class="text-3xl font-black text-indigo-600 tracking-widest">
+                    A01, A02, A03
+                </div>
+            </div>
+
+            <button onclick="location.reload()" class="text-slate-400 hover:text-indigo-500 transition-colors text-sm font-medium">
+                重新測試
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                q: "畢業晚會要表演，你會傾向選擇哪種方式？",
+                options: [
+                    { t: "自編自演一段獨特的奇怪舞蹈", type: "獨立思考" },
+                    { t: "加入大家都在練的流行合唱", type: "純真樂觀" },
+                    { t: "默默負責幕後燈光，確保一切完美", type: "堅持成長" },
+                    { t: "挑戰最難的樂器獨奏，證明實力", type: "勇氣行動" }
+                ]
+            },
+            {
+                q: "如果你突然獲得一筆『夢想基金』，你會？",
+                options: [
+                    { t: "去沒人去過的島嶼獨自流浪", type: "獨立思考" },
+                    { t: "投資在自己一直在努力的專案上", type: "堅持成長" },
+                    { t: "立刻買下所有想跟朋友分享的禮物", type: "純真樂觀" },
+                    { t: "存起來，作為未來創業的抗風險基金", type: "抗壓自信" }
+                ]
+            },
+            {
+                q: "當你遇到一個完全不會的難題時，你通常？",
+                options: [
+                    { t: "覺得好興奮，很有挑戰性！", type: "勇氣行動" },
+                    { t: "開始擔心如果做不好怎麼辦", type: "抗壓自信" },
+                    { t: "靜下心來，翻閱資料找出規律", type: "堅持成長" },
+                    { t: "問問自己這題真的有標準答案嗎？", type: "獨立思考" }
+                ]
+            },
+            {
+                q: "在好朋友眼中，你最常扮演的角色是？",
+                options: [
+                    { t: "帶領大家衝鋒陷陣的首領", type: "勇氣行動" },
+                    { t: "安慰大家的溫暖避風港", type: "純真樂觀" },
+                    { t: "給出奇怪建議的創意大師", type: "獨立思考" },
+                    { t: "陪大家一起熬夜努力的戰友", type: "堅持成長" }
+                ]
+            },
+            {
+                q: "即將踏入新學校，你現在最大的心情是？",
+                options: [
+                    { t: "怕跟不上進度，正在默默預習", type: "抗壓自信" },
+                    { t: "期待能認識更多有趣的新夥伴", type: "純真樂觀" },
+                    { t: "迫不及待想在新環境大展身手", type: "勇氣行動" },
+                    { t: "想趁暑假徹底發掘自己的隱藏潛能", type: "獨立思考" }
+                ]
+            },
+            {
+                q: "如果你是一本書，你希望書名是？",
+                options: [
+                    { t: "《在雨中跳舞的勇氣》", type: "抗壓自信" },
+                    { t: "《第 99 次試驗後的成功》", type: "堅持成長" },
+                    { t: "《去沒人的路留下足跡》", type: "獨立思考" },
+                    { t: "《永遠保持好奇心的星星》", type: "純真樂觀" }
+                ]
+            }
+        ];
+
+        const results = {
+            "獨立思考": {
+                name: "獨立思考探險家",
+                desc: "你擁有強大的內心與獨特的見解，不輕易被流行左右。你是人生的開創者。",
+                ids: "A01, A02, A03"
+            },
+            "抗壓自信": {
+                name: "抗壓自信探險家",
+                desc: "你對自己要求很高，也具備極佳的洞察力。請學會給自己一點呼吸的空間。",
+                ids: "B04, B05, B06"
+            },
+            "勇氣行動": {
+                name: "勇氣行動探險家",
+                desc: "你是不畏艱難的行動派。你的勇氣會感染身邊的人，帶領大家走向更遠的地方。",
+                ids: "C07, C08, C09"
+            },
+            "堅持成長": {
+                name: "堅持成長探險家",
+                desc: "你是穩定進步的長跑選手。你深知成功的秘密在於每一天的微小堅持。",
+                ids: "D10, D11, D12, D13"
+            },
+            "純真樂觀": {
+                name: "純真樂觀探險家",
+                desc: "你是溫暖與希望的傳遞者。即使世界有時陰暗，你總能發現那一抹微光。",
+                ids: "E14, E15, E16"
+            }
+        };
+
+        let currentStep = 0;
+        let scores = { "獨立思考": 0, "抗壓自信": 0, "勇氣行動": 0, "堅持成長": 0, "純真樂觀": 0 };
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('question-screen').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = questions[currentStep];
+            document.getElementById('progress-text').innerText = `Step ${currentStep + 1} / ${questions.length}`;
+            document.getElementById('progress-fill').style.width = `${((currentStep + 1) / questions.length) * 100}%`;
+            document.getElementById('question-text').innerText = q.q;
+            
+            const optionsDiv = document.getElementById('options');
+            optionsDiv.innerHTML = '';
+            
+            q.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full text-left p-5 rounded-2xl border-2 border-slate-100 hover:border-indigo-400 hover:bg-indigo-50 text-slate-700 font-semibold shadow-sm";
+                btn.innerText = opt.t;
+                btn.onclick = () => selectOption(opt.type);
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        function selectOption(type) {
+            scores[type]++;
+            currentStep++;
+            if (currentStep < questions.length) {
+                showQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById('question-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            let maxType = "獨立思考";
+            let maxScore = -1;
+            for (const type in scores) {
+                if (scores[type] > maxScore) {
+                    maxScore = scores[type];
+                    maxType = type;
+                }
+            }
+
+            const res = results[maxType];
+            document.getElementById('result-type').innerText = res.name;
+            document.getElementById('result-desc').innerText = res.desc;
+            document.getElementById('quote-ids').innerText = res.ids;
+        }
+    </script>
+</body>
+</html>
